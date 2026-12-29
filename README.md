@@ -49,8 +49,8 @@ Rolling CLT and delta-method confidence bands · HAC regressions · ADF and KPSS
 ## Reproduce
 
 ```bash
-git clone https://github.com/<your-username>/sox-financial-econometrics.git
-cd sox-financial-econometrics
+git clone https://github.com/lucaspetesque/Sox-Financial-Econometrics.git
+cd SOX-Financial-Econometrics
 pip install -r requirements.txt
 cd notebooks
 jupyter notebook sox_financial_econometrics.ipynb   # then Kernel > Restart & Run All
