@@ -1,0 +1,797 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{charter}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{float}
+\usepackage[table]{xcolor}
+\usepackage[most]{tcolorbox}
+\usepackage[font=small,labelfont={small,bf},skip=6pt]{caption}
+\usepackage{subcaption}
+\usepackage{titlesec}
+\usepackage{microtype}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=linkgray,citecolor=linkgray,urlcolor=linkgray]{hyperref}
+
+% ---------------------------------------------------------------------
+% Layout
+% ---------------------------------------------------------------------
+\definecolor{boxbg}{RGB}{245,245,245}
+\definecolor{boxframe}{RGB}{90,90,90}
+\definecolor{headblue}{RGB}{0,0,0}
+\definecolor{linkgray}{RGB}{40,40,40}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.15}
+\setlist{itemsep=2pt,topsep=2pt}
+
+\titleformat{\part}[display]{\centering\normalfont\large\scshape}{Part \thepart}{4pt}{\Large\bfseries\upshape}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Stylized facts and factor models of the PHLX Semiconductor Index}
+\fancyhead[R]{\small\itshape L.~Petesque}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\newtcolorbox{concl}{enhanced,breakable,colback=boxbg,colframe=boxframe,boxrule=0pt,leftrule=1pt,arc=0pt,
+  left=8pt,right=8pt,top=6pt,bottom=6pt,before skip=10pt,after skip=10pt}
+
+\graphicspath{{../figures/}}
+\newcommand{\step}[1]{\paragraph{#1}}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}[.]
+\titlespacing*{\paragraph}{0pt}{8pt}{0.5em}
+\newcommand{\sox}{\textasciicircum{}SOX}
+\captionsetup[table]{position=top}
+
+% =====================================================================
+\begin{document}
+
+\begin{titlepage}
+\centering
+\vspace*{4.5cm}
+{\fontsize{26}{34}\selectfont\bfseries Stylized Facts and Factor Models\\[10pt] of the PHLX Semiconductor Index (\sox)\par}
+\vspace{1.8cm}
+{\LARGE\scshape Financial Econometrics with Python\par}
+\vspace{3cm}
+{\LARGE Lucas Petesque\par}
+\vfill
+{\large Daily data from Yahoo Finance, 1994--2025\\[4pt] Monthly Fama-French factors from Kenneth French's data library\par}
+\vspace{1cm}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% =====================================================================
+\part{Stylized facts of the \sox}
+% =====================================================================
+
+\section{Data and summary statistics}
+
+The asset studied is the PHLX Semiconductor Index, a capitalisation-weighted index of the largest U.S.-listed semiconductor companies (chip designers, manufacturers and equipment makers). It was created by the Philadelphia Stock Exchange (PHLX) and is now calculated by Nasdaq.
+
+\begin{table}[H]
+\caption{Sample characteristics.}\label{tab:sample}
+\centering
+\begin{tabular}{@{}p{0.28\linewidth}p{0.62\linewidth}@{}}
+\toprule
+Name and ticker & PHLX Semiconductor Index, \sox\\
+Market and country & Nasdaq / PHLX, United States\\
+Data source & Yahoo Finance, daily Adjusted Close prices\\
+Initial and final dates & 04/05/1994 -- 31/12/2025\\
+Sample length & 7,970 trading days $\cdot$ 380 months $\cdot$ 31.66 years\\
+Number of returns & 7,969 daily $\cdot$ 379 monthly $\cdot$ 31 annual (calendar years 1995--2025)\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Monthly and annual log-returns are the sums of the daily log-returns of each period, so the three frequencies are consistent.
+
+\begin{table}[H]
+\caption{Summary statistics of \sox{} log-returns (in \%, except skewness, kurtosis, test statistics and observations).}\label{tab:summary}
+\centering\small
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{Daily} & \textbf{Monthly} & \textbf{Annual}\\
+\midrule
+\multicolumn{4}{l}{\textit{Moments}}\\
+Mean & 0.0513 & 1.0722 & 12.6571\\
+St.\ deviation & 2.3666 & 9.7888 & 32.3862\\
+Half-width CI of mean & 0.0520 & 0.9855 & 11.4008\\
+Skewness & 0.0548 & $-0.4394$ & $-0.6037$\\
+Kurtosis & 6.3912 & 4.7790 & 2.9221\\
+Excess kurtosis & 3.3912 & 1.7790 & $-0.0779$\\
+\addlinespace
+\multicolumn{4}{l}{\textit{Distribution}}\\
+Min & $-17.3119$ & $-40.9329$ & $-65.3977$\\
+Quantile 5\% & $-3.8396$ & $-15.3153$ & $-51.7205$\\
+Quantile 25\% & $-1.1456$ & $-4.5845$ & $-9.0263$\\
+Median & 0.0868 & 1.3643 & 17.6189\\
+Quantile 75\% & 1.2739 & 6.9754 & 34.8517\\
+Quantile 95\% & 3.7866 & 15.2968 & 54.5964\\
+Max & 17.1722 & 40.8348 & 69.8042\\
+\addlinespace
+\multicolumn{4}{l}{\textit{Normality tests}}\\
+Jarque-Bera statistic & 3,822.4657 & 62.1708 & 1.8910\\
+JB p-value (\%) & 0.0000 & 0.0000 & 38.8487\\
+Lilliefors statistic & 0.0574 & 0.0557 & 0.1042\\
+Lilliefors p-value (\%) & $\leq 0.1000$ & 0.8248 & 52.3881\\
+Number of observations & 7,969 & 379 & 31\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Risk and reward.} The daily standard deviation (2.3666\%) is 46 times the daily mean (0.0513\%), and annual volatility (32.39\%) is roughly twice that of a broad equity index. Even after 31 years the annual mean (12.66\%) has a CI half-width of 11.40\%: the sector's premium is large but imprecisely estimated. Compounded, the daily mean multiplied the index by about 60.
+
+\textbf{Shape.} Skewness goes from slightly positive (daily) to negative (monthly, annual) while excess kurtosis falls from 3.39 to $-0.08$. The worst year lost 65\% in log terms and the best gained 70\%: a boom-and-bust sector.
+
+\textbf{Normality.} Both tests reject it at daily and monthly frequency, neither at annual frequency (JB p-value 38.85\%).
+
+% =====================================================================
+\section{Stylized fact 2: returns are stationary}
+
+\textbf{Hypothesis.} Returns are weakly stationary: their mean, variance and autocovariances do not depend on time.
+
+\textbf{Approach.} Prices are not stationary (Fact 1); the question is whether returns are. We check the three conditions of weak stationarity in turn, the mean (Step 1), the variance (Step 2) and the autocovariances (Step 3), each first with a graphical tool and then with a quantified test.
+
+\step{Step 1 -- Constant mean} We build the 95\% CLT confidence band of the 252-day rolling mean. If the expected return $\mu$ is constant, the full-sample mean (0.0513\% a day) should lie inside this band in about 95\% of the windows: it does in \textbf{97.1\%} of them (Figure~\ref{fig:sf2}b). The 252-day mean swings between $-0.4\%$ and $+0.5\%$ a day from the bubble to its collapse, but these swings stay within sampling error because daily volatility is 46 times the mean. \textbf{First check: the mean is consistent with stationarity.}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.72\textwidth}\centering
+\includegraphics[width=\linewidth]{SF2_returns_by_frequency}\caption{}
+\end{subfigure}
+
+\vspace{6pt}
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{SF2_mean_252d}\caption{}
+\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering
+\includegraphics[width=\linewidth]{SF2_vol_252d}\caption{}
+\end{subfigure}
+\caption{(a) Daily, monthly and annual log-returns (\%), with the full-sample mean (dashed) and $\mu\pm2\sigma$ (dotted); (b) mean and (c) volatility over the last 252 days, with 95\% bands and full-sample value (green).}\label{fig:sf2}
+\end{figure}
+
+\step{Step 2 -- Constant variance} The same reasoning applied to the rolling volatility, with its delta-method band, gives a very different result: the full-sample volatility (2.37\%) lies inside the band in only \textbf{16.9\%} of the windows (Figure~\ref{fig:sf2}c), as 252-day volatility ranges from about 1\% a day (2014) to almost 5\% (2001). To understand why, we test directly whether the variance drifts over time: since $E(r_t^2)=\sigma^2+\mu^2$, a constant variance implies a zero slope in the regression $r_t^2 = a + b\cdot \mathit{years}_t + u_t$ (Figure~\ref{fig:vartrend}).
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF2_variance_trend}
+\caption{Squared daily returns and fitted linear trend (full sample).}\label{fig:vartrend}
+\end{figure}
+
+On the full sample the slope is negative, $b=-1.77\times10^{-5}$ per year, and significant with HAC standard errors ($t=-2.97$ with 100 lags, needed because the ACF of $r_t^2$ is still 0.12 at lag 100). \textbf{First check: constant variance is rather not verified.} Is it a steady decline or a change of regime? We split the sample into the three periods of the index (Tables~\ref{tab:trend} and~\ref{tab:subperiods}).
+
+\begin{table}[H]
+\caption{Trend regression $r_t^2=a+b\cdot \mathit{years}_t+u_t$, full sample and without the dot-com years.}\label{tab:trend}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+\textbf{Sample} & \textbf{Slope $b$ (per year)} & \textbf{HAC $t$ (100 lags)} & \textbf{p-value}\\
+\midrule
+1994--2025 & $-1.77\times10^{-5}$ & $-2.97$ & 0.3\%\\
+2003--2025 & $5.76\times10^{-6}$ & 1.00 & 31.7\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Annualised mean and volatility of daily log-returns by sub-period.}\label{tab:subperiods}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Sub-period} & \textbf{Days} & \textbf{Mean (\% a year)} & \textbf{95\% CI half-width} & \textbf{Volatility (\% a year)}\\
+\midrule
+1994--2003 & 2,434 & 15.03 & $\pm$31.35 & 49.71\\
+2004--2019 & 4,027 & 8.09 & $\pm$13.46 & 27.45\\
+2020--2025 & 1,508 & 22.44 & $\pm$30.61 & 38.21\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Mean, constancy not rejected.} The annualised means of the three periods (15.0\%, 8.1\% and 22.4\%) look different, but their 95\% intervals ($\pm$31.4, $\pm$13.5, $\pm$30.6) overlap widely and all include 0: no change in $\mu$ can be detected, in line with Step 1 (a non-rejection, not a proof that $\mu$ is constant).
+
+\textbf{Volatility, explained.} Annualised volatility falls from 49.7\% (1994--2003) to 27.5\% (2004--2019) and rises again to 38.2\% (2020--2025), and the trend disappears once the dot-com years are removed (2003--2025: $t=1.00$, $p=31.7\%$). The variance does not decline steadily: it changes level between regimes, and the first one (the internet bubble) drives the negative full-sample trend.
+
+\step{Step 3 -- Autocovariances depending only on the lag} The ACF of the log-price stays close to 1 up to lag 40, the signature of a stochastic trend, whereas the ACF of returns falls inside the Bartlett bands $\pm1.96/\sqrt{T}$ at once (Figure~\ref{fig:acfprices}): returns have the short memory of a stationary series.
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF2_acf_prices_vs_returns}
+\caption{ACF of daily log-prices and of daily log-returns (40 lags) with Bartlett bands.}\label{fig:acfprices}
+\end{figure}
+
+The unit-root tests quantify this result (Table~\ref{tab:unitroot}). ADF~\cite{dickey1979} asks whether shocks have a permanent effect ($H_0$: unit root), KPSS whether the series fluctuates around a stable level ($H_0$: stationarity). On returns, ADF rejects a unit root ($p\approx0$) and KPSS does not reject stationarity ($p>10\%$). Their null hypotheses are opposite, so their agreement makes the conclusion robust (both tests find a unit root in prices). \textbf{Verified.}
+
+\begin{table}[H]
+\caption{Unit-root tests on daily log-returns.}\label{tab:unitroot}
+\centering
+\begin{tabular}{lrr}
+\toprule
+\textbf{Test on daily log-returns} & \textbf{Statistic} & \textbf{p-value}\\
+\midrule
+ADF ($H_0$: unit root) & $-15.556$ & $\approx 0$\\
+KPSS ($H_0$: stationarity) & 0.140 & $>10\%$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{concl}
+\textbf{Conclusion: partially verified.}\\ Constancy of the mean and of the autocovariances is not rejected (Steps 1 and 3). What moves is the \emph{conditional} variance (clusters, Fact 7; regimes, Step 2): a GJR-GARCH with persistence $0.9957<1$ still implies a constant unconditional variance (though breaks may inflate this persistence). Weak stationarity is not contradicted, but the following facts must be read conditionally on volatility.
+
+\medskip
+The three regimes of Step 2 follow the industry's history.
+\begin{itemize}[leftmargin=1.2em]
+\item \textbf{1994--2003 (49.7\% a year), speculative:} revenues hung on a single PC and telecom cycle, and the index rode the internet bubble and its collapse (over $-80\%$ in 2000--2002).
+\item \textbf{2004--2019 (27.5\%), maturity:} consolidation and diversified leaders (computing, mobile, autos, data centres) steadied revenues; only 2008 and the 2018--2019 U.S.--China trade war broke the calm of near-zero rates.
+\item \textbf{Since 2020 (38.2\%), geopolitical:} chips became a strategic asset, and volatility returned with Covid, the 2022 Fed tightening and inventory glut, U.S.\ export controls on advanced chips to China (October 2022), the AI re-rating of a few giants and the 2025 tariff shock.
+\end{itemize}
+After the dot-com break of 2003 there is no trend, only level shifts driven by these shocks.
+\end{concl}
+
+% =====================================================================
+\section{Stylized fact 3: negative skewness}
+
+\textbf{Hypothesis.} The distribution of returns is asymmetric with a longer left tail: falls are steeper than rises.
+
+\textbf{Approach.} We first measure skewness at each frequency and test it with the asymptotic $z$-test (Step 1). Since this test assumes i.i.d.\ normal returns, we check its result with robust tools (Step 2). Finally, the extreme days show where the asymmetry comes from (Step 3).
+
+\step{Step 1 -- Skewness by frequency} The histograms show no clear asymmetry for daily returns, while monthly returns have a longer left tail (Figure~\ref{fig:hist}). The one-sided $z$-test ($H_0$: $S=0$ against $H_1$: $S<0$) agrees (Table~\ref{tab:skew}): daily skewness is slightly positive ($z=2.00$), monthly skewness is negative and strongly significant ($z=-3.49<-1.645$), and annual skewness is negative but not significant ($z=-1.37$, only 31 observations). \textbf{First check: not verified at daily frequency, verified at monthly frequency.}
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF3_histograms}
+\caption{Histograms of daily and monthly log-returns with the normal density of same mean and variance.}\label{fig:hist}
+\end{figure}
+
+\begin{table}[H]
+\caption{Skewness and one-sided asymptotic $z$-test by frequency.}\label{tab:skew}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{N.\ obs} & \textbf{Skewness} & \textbf{$z$-stat}\\
+\midrule
+Daily & 7969 & 0.0548 & 2.00\\
+Monthly & 379 & $-0.4394$ & $-3.49$\\
+Annual & 31 & $-0.6037$ & $-1.37$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\step{Step 2 -- Is the monthly result robust?} The $z$-test assumes i.i.d.\ normal returns, which Facts 4 and 7 reject: with fat tails and clustering, $\hat S$ is much more uncertain than the test suggests. Two robust tools give a more cautious answer (Table~\ref{tab:boot}): a stationary block bootstrap~\cite{politis1994}, which resamples blocks of consecutive days and so keeps both features, and Bowley's quartile skewness, which ignores the extreme days.
+
+\begin{table}[H]
+\caption{Stationary block bootstrap (999 resamples) and Bowley's quartile skewness.}\label{tab:boot}
+\centering
+\begin{tabular}{lccr}
+\toprule
+ & \textbf{Bootstrap 95\% CI} & \textbf{One-sided bootstrap $p$} & \textbf{Bowley}\\
+\midrule
+Daily & $[-0.125;\ 0.242]$ & -- & $-0.019$\\
+Monthly & $[-0.881;\ 0.107]$ & 5.3\% & $-0.029$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Daily, confirmed symmetric.} The bootstrap interval $[-0.125;\ 0.242]$ contains 0 and Bowley's skewness is close to 0 ($-0.019$).
+
+\textbf{Monthly, weakened.} The bootstrap interval $[-0.881;\ 0.107]$ now contains 0 and the one-sided p-value is 5.3\%: negative skewness is significant at 10\% but not robustly at 5\%. Bowley's skewness is also close to 0 ($-0.029$): the body of the distribution is symmetric, so the asymmetry must come from a few extreme months.
+
+\step{Step 3 -- Where does the asymmetry come from?} The extreme days are balanced (Table~\ref{tab:extremes}): the five best (up to $+17.17\%$) are as large as the five worst (down to $-17.31\%$), and removing the week of the worst day raises daily skewness to 0.097, so no single crash drives it. The monthly asymmetry therefore does not come from larger daily crashes but from the way losses accumulate: falls come in series that add up into very bad months, while the largest rises are isolated one-day rallies. Fact 5 confirms it: once the days are shuffled, monthly skewness almost disappears.
+
+\begin{table}[H]
+\caption{Five worst and five best daily log-returns (\%).}\label{tab:extremes}
+\centering
+\begin{tabular}{lrlr}
+\toprule
+\textbf{Worst days} & \textbf{Return} & \textbf{Best days} & \textbf{Return}\\
+\midrule
+2020-03-16 & $-17.31$ & 2025-04-09 & 17.17\\
+2000-04-14 & $-12.38$ & 2001-01-03 & 16.14\\
+2020-03-12 & $-11.55$ & 2000-10-19 & 15.88\\
+2000-10-10 & $-10.66$ & 2000-04-17 & 12.39\\
+2002-07-25 & $-10.62$ & 2001-04-05 & 12.02\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{concl}
+\textbf{Conclusion: not verified at daily frequency, weakly verified at monthly frequency.}\\ Daily returns are symmetric (Steps 1 and 2); monthly skewness is negative but rests on a few extreme months, significant at 10\% and not robustly at 5\% (Step 2), and comes from the accumulation of losses rather than from larger crashes (Step 3).
+
+\medskip
+Good news arrives as \textbf{discrete policy surprises} priced in one session: the surprise Fed cut of 03/01/2001 ($+16.14\%$), the 90-day pause of the ``reciprocal'' tariffs on 09/04/2025 ($+17.17\%$). \textbf{Bad news is mostly gradual}: weaker demand, inventory build-ups and price erosion surface over quarters of profit warnings, so losses pile up as runs of moderate down days (2000--2002, 2008, 2022). Only a systemic shock gives a one-day crash of the same size: 16/03/2020 ($-17.31\%$), after the Fed cut rates to zero. ``One-day rallies, multi-week sell-offs'': symmetric days, but a few months of accumulated losses that make monthly skewness negative and fragile.
+\end{concl}
+
+% =====================================================================
+\section{Stylized fact 4: heavy tails}
+
+\textbf{Hypothesis.} Extreme returns are more frequent than under a normal distribution (leptokurtosis).
+
+\textbf{Approach.} We first test whether returns are normal (Step 1), then locate where they depart from normality (Step 2), and finally measure how heavy the tails are, which tells whether the kurtosis itself can be trusted (Step 3).
+
+\step{Step 1 -- Are returns normal?} Kurtosis is far above 3 at daily (6.39) and monthly (4.78) frequency, and both the kurtosis $z$-test and Jarque-Bera reject normality (Table~\ref{tab:kurt}); at annual frequency (2.92) normality is not rejected. \textbf{First check: verified at daily and monthly frequency.} A single number, however, does not say where the extra probability mass lies.
+
+\begin{table}[H]
+\caption{Kurtosis, $z$-statistic and Jarque-Bera test by frequency.}\label{tab:kurt}
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \textbf{N.\ obs} & \textbf{Kurtosis} & \textbf{Excess kurtosis} & \textbf{$z$-stat} & \textbf{JB stat} & \textbf{JB p-value (\%)}\\
+\midrule
+Daily & 7969 & 6.3912 & 3.3912 & 61.7938 & 3,822.4657 & 0.0000\\
+Monthly & 379 & 4.7790 & 1.7790 & 7.0694 & 62.1708 & 0.0000\\
+Annual & 31 & 2.9221 & $-0.0779$ & $-0.0885$ & 1.8910 & 38.8487\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\step{Step 2 -- Where is the gap?} The daily QQ-plot has an S shape: the extremes reach $\pm17\%$ against about $\pm9\%$ for the normal, while a Student-$t$ fitted by maximum likelihood ($\hat\nu=3.65$) follows the points up to $\pm5\sigma$ (Figure~\ref{fig:qq}). Counting the days beyond $k$ standard deviations shows how fast the gap grows (Table~\ref{tab:tails}): 30 days beyond $4\sigma$ instead of 0.50, i.e.\ about one a year against one every 63 years under the normal. The worst day (16/03/2020, $z=-7.34$) would occur once every $3.6\times10^{10}$ years under the normal, but about once a decade under the Student-$t$.
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.60\textwidth}\centering\includegraphics[width=\linewidth]{SF4_qqplot_normal}\caption{}\end{subfigure}\hfill
+\begin{subfigure}{0.38\textwidth}\centering\includegraphics[width=\linewidth]{SF4_qqplot_student_fitted}\caption{}\end{subfigure}
+\caption{(a) QQ-plots of daily and monthly returns vs.\ the normal; (b) standardised daily returns vs.\ the fitted Student-$t$, $\hat\nu=3.65$.}\label{fig:qq}
+\end{figure}
+
+\begin{table}[H]
+\caption{Extreme daily returns, observed vs.\ expected under the normal.}\label{tab:tails}
+\centering
+\begin{tabular}{lrrr}
+\toprule
+ & \textbf{Observed} & \textbf{Expected (normal)} & \textbf{Ratio}\\
+\midrule
+$|z|>2$ & 469 & 362.5916 & 1.2935\\
+$|z|>3$ & 108 & 21.5147 & 5.0198\\
+$|z|>4$ & 30 & 0.5048 & 59.4323\\
+$|z|>5$ & 7 & 0.0046 & 1,532.1804\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\step{Step 3 -- How heavy are the tails?} For a Student-$t$, the kurtosis is finite only if $\nu>4$. With $\hat\nu=3.65$, the theoretical kurtosis would be infinite, and the sample kurtosis (6.39) would then jump each time a new extreme day enters the sample. To know whether the kurtosis is meaningful, we measure the thickness of the tails directly with the Hill tail index $\alpha$~\cite{hill1975}, knowing that the fourth moment exists only if $\alpha>4$. Hill only uses the tail, i.e.\ the largest returns in absolute value, so we must choose how many to keep: the top 1\%, 2.5\% and 5\% of losses and of gains (Table~\ref{tab:hill}).
+
+\begin{table}[H]
+\caption{Hill tail index (moments of order $k$ exist only if $k<\alpha$).}\label{tab:hill}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Share of the tail used} & \textbf{Hill $\alpha$, left tail (losses)} & \textbf{Hill $\alpha$, right tail (gains)}\\
+\midrule
+Top 1\% & 5.13 & 4.10\\
+Top 2.5\% & 3.97 & 3.57\\
+Top 5\% & 3.12 & 2.98\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kurtosis, an order of magnitude.} $\hat\alpha$ lies between 3 and 5 and is below 4 in four of the six estimates, like $\hat\nu=3.65$: we cannot claim that the fourth moment exists. The sample kurtosis is thus unstable, and its $z$-test, like the HAC tests on $r_t^2$ (Facts 2 and 7), should be read with caution. The $\nu$ implied by the sample kurtosis ($4+6/(\hat K-3)=5.77$) thus differs from the MLE (3.65).
+
+\textbf{Tails, balanced.} The right tail is at least as heavy as the left ($\hat\alpha=4.10$ against 5.13 in the top 1\%), consistent with the symmetric daily returns of Fact 3: extreme gains are as frequent as extreme losses.
+
+\begin{concl}
+\textbf{Conclusion: verified, strongly at daily frequency, still at monthly frequency, not at annual frequency.}\\ Normality is rejected (Step 1) because of the tails (Step 2), which are so heavy that the fourth moment may not exist (Step 3).
+
+\medskip
+Fat tails are the trace of \textbf{jump risk} specific to the industry: value is concentrated in a few firms and repriced on a few dates (guidance of the largest chip makers, central banks and, increasingly, governments: export controls, tariffs, the 2022 CHIPS Act), binary events that move the whole sector at once. Production is concentrated too, most advanced chips being made in Taiwan, a permanent geopolitical tail risk; as policy news can be good or bad, the right tail is as heavy as the left. A Gaussian VaR would call the Covid crash impossible; the Student-$t$ expects one such day a decade. Part of the tails comes from mixing calm and turbulent regimes: after GARCH filtering (Fact 7), excess kurtosis falls from 3.39 to 0.83.
+\end{concl}
+
+% =====================================================================
+\section{Stylized fact 5: aggregational Gaussianity}
+
+\textbf{Hypothesis.} The lower the frequency, the closer returns are to a normal distribution: a return over $A$ days is a sum of $A$ daily returns, so the CLT applies when $A$ grows.
+
+\textbf{Approach.} We first check whether returns get closer to normality as the horizon grows (Step 1), then whether they do so as fast as the CLT predicts for independent returns (Step 2), and finally what slows the convergence down (Step 3).
+
+\step{Step 1 -- Does normality improve with the horizon?} Excess kurtosis falls from 3.39 (daily) to 3.07 (weekly), 1.78 (monthly) and $-0.08$ (annual), and the S shape of the QQ-plots flattens (Figure~\ref{fig:qqagg}). Both normality tests reject at daily, weekly and monthly frequency but not at annual frequency (Table~\ref{tab:agg}), although 31 annual observations give the tests little power. \textbf{First check: verified, but only at the annual horizon.}
+
+\begin{table}[H]
+\caption{Skewness, excess kurtosis and normality tests by frequency (p-values in \%).}\label{tab:agg}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+ & \textbf{N.\ obs} & \textbf{Skewness} & \textbf{Excess kurtosis} & \textbf{JB p-value} & \textbf{Lilliefors p-value}\\
+\midrule
+Daily & 7969 & 0.0548 & 3.3912 & 0.0000 & $\leq 0.1000$\\
+Weekly & 1651 & $-0.3530$ & 3.0661 & 0.0000 & $\leq 0.1000$\\
+Monthly & 379 & $-0.4394$ & 1.7790 & 0.0000 & 0.8248\\
+Annual & 31 & $-0.6037$ & $-0.0779$ & 38.8487 & 52.3881\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF5_qqplots}
+\caption{QQ-plots vs.\ the normal of daily, weekly, monthly and annual log-returns.}\label{fig:qqagg}
+\end{figure}
+
+\step{Step 2 -- Is it as fast as the CLT predicts?} If daily returns were i.i.d., skewness would shrink as $1/\sqrt{A}$ and excess kurtosis as $1/A$. The data converge much more slowly (Table~\ref{tab:clt}, observed vs.\ i.i.d.).
+
+\begin{table}[H]
+\caption{Observed skewness and excess kurtosis vs.\ the i.i.d.\ prediction and vs.\ the same daily returns in random order (shuffled).}\label{tab:clt}
+\centering
+\begin{tabular}{lr|rrr|rrr}
+\toprule
+ & & \multicolumn{3}{c|}{\textbf{Skewness}} & \multicolumn{3}{c}{\textbf{Excess kurtosis}}\\
+ & \textbf{$A$} & \textbf{observed} & \textbf{i.i.d.} & \textbf{shuffled} & \textbf{observed} & \textbf{i.i.d.} & \textbf{shuffled}\\
+\midrule
+Weekly & 5 & $-0.353$ & 0.025 & 0.003 & 3.066 & 0.678 & 0.596\\
+Monthly & 21 & $-0.439$ & 0.012 & $-0.121$ & 1.779 & 0.162 & 0.013\\
+Annual & 252 & $-0.604$ & 0.004 & -- & $-0.078$ & 0.014 & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Kurtosis, too slow.} Weekly excess kurtosis is 3.07 instead of 0.68 (4.5 times the prediction), monthly 1.78 instead of 0.16 (11 times).
+
+\textbf{Skewness, the wrong way.} Instead of tending to 0, skewness becomes more negative as the horizon grows: $-0.35$ (weekly), $-0.44$ (monthly), $-0.60$ (annual).
+
+\step{Step 3 -- Why?} The CLT requires independent returns. To isolate the role of dependence, we shuffle the daily returns: the shuffled series contain exactly the same values, hence the same distribution, but no dependence between days. Aggregated, they converge as predicted (Table~\ref{tab:clt}, shuffled): excess kurtosis 0.60 weekly and 0.01 monthly, skewness close to 0, monthly JB p-value 62.9\%. \textbf{The slow convergence and the negative skewness therefore come only from the order of the days}: volatile and negative days come in clusters, which Facts 7 and 8 study directly.
+
+\begin{concl}
+\textbf{Conclusion: partially verified.}\\ Returns become normal only at the annual horizon (Step 1), much more slowly than independence implies (Step 2), because of the dependence between days (Step 3).
+
+\medskip
+This dependence is economic: the \textbf{semiconductor cycle} (orders, capacity, inventories) runs over several quarters, so turbulent months cluster and monthly returns stay a mixture of calm and crisis regimes, hence a kurtosis 11 times the i.i.d.\ value. Skewness grows with the horizon because busts are concentrated and collective (2000--2002, 2008, 2022), while booms are long, steady rallies (2019--2021, 2023--2025). Only a year, a whole phase of the cycle, is long enough for normality.
+\end{concl}
+
+% =====================================================================
+\section{Stylized fact 6: returns are not autocorrelated}
+
+\textbf{Hypothesis.} Past returns do not help to forecast future returns (market efficiency): $\rho_k=\mathrm{Corr}(r_t,r_{t-k})=0$ for every lag $k\geq1$.
+
+\textbf{Approach.} We first apply the standard tests at three frequencies (Step 1). Since they assume i.i.d.\ returns, we then correct them for volatility clustering at daily frequency (Step 2). Finally, we check whether small autocorrelations add up over several days (Step 3).
+
+\step{Step 1 -- Standard tests} At monthly frequency, all autocorrelations lie inside the Bartlett bands except lag 13 (1 out of 15, as expected by chance) and Ljung-Box never rejects (p-values between 47\% and 97\%); weekly returns look similar (Figure~\ref{fig:acfret}). At daily frequency, however, lags 1, 3, 6, 8 and 12 are outside the band ($\pm0.022$) and Ljung-Box rejects at every lag, although the largest autocorrelation ($-0.0465$) explains only 0.2\% of the next day's variance. \textbf{First check: verified at monthly frequency, not at daily frequency.}
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF6_acf_returns}
+\caption{ACF of daily, weekly and monthly log-returns (15 lags) with Bartlett bands $\pm1.96/\sqrt{T}$.}\label{fig:acfret}
+\end{figure}
+
+\step{Step 2 -- Are the daily rejections real?} Bartlett bands and Ljung-Box assume i.i.d.\ returns; with volatility clustering (Fact 7) the true variance of $\hat\rho_k$ is larger and they reject too often. We therefore use Taylor's (1986) robust standard errors (Table~\ref{tab:robacf}).
+
+\begin{table}[H]
+\caption{Daily autocorrelations at selected lags, standard vs.\ robust tests (p-values in \%).}\label{tab:robacf}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Lag $k$} & \textbf{$\hat\rho_k$} & \textbf{$z$ Bartlett} & \textbf{LB p-value} & \textbf{$z$ robust} & \textbf{$Q$ robust p-value}\\
+\midrule
+1 & $-0.0314$ & $-2.8010$ & 0.5086 & $-1.8796$ & 6.0168\\
+3 & $-0.0243$ & $-2.1678$ & 0.1038 & $-1.4333$ & 6.9452\\
+6 & $-0.0285$ & $-2.5410$ & 0.0568 & $-1.7415$ & 10.1207\\
+8 & $-0.0465$ & $-4.1538$ & 0.0001 & $-2.9091$ & 1.1634\\
+12 & 0.0300 & 2.6811 & 0.0001 & 1.9917 & 1.8080\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Robust tests, no significant autocorrelation.} The $z$-statistics fall to about 0.7 times their Bartlett value: lags 1, 3 and 6 are no longer significant, the robust $Q$ is not rejected up to lag 7, and only lag 8 remains ($z=-2.91$), below the Bonferroni threshold for 15 tests (2.94).
+
+\textbf{Simulation, why it matters.} On 500 simulated GARCH series of the same length with no autocorrelation at all, Bartlett rejects $\rho_1=0$ in 12.4\% of samples instead of 5\%, the robust test in 5.2\%.
+
+\step{Step 3 -- Do small autocorrelations add up?} Small autocorrelations of the same sign can escape lag-by-lag tests, so we test their combined effect with the robust Lo-MacKinlay variance ratio~\cite{lo1988} (Table~\ref{tab:vr}), which equals 1 if returns follow a random walk. Nothing appears over 2 days, but from one week on $VR$ falls significantly below 1, down to 0.81 at 20 days: the variance of monthly returns is about 20\% lower than daily returns imply, which is why monthly volatility (9.79\%) is lower than the 10.85\% a random walk would give (daily volatility $\times\sqrt{21}$ trading days). Part of each daily move is thus reversed within a few weeks, as the sector overreacts to news (earnings guidance, export controls, chip-cycle signals) and then partially corrects.
+
+\begin{table}[H]
+\caption{Lo-MacKinlay variance ratio test, robust to heteroskedasticity ($H_0$: $VR=1$).}\label{tab:vr}
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+\textbf{Horizon $q$ (days)} & \textbf{2} & \textbf{5} & \textbf{10} & \textbf{20}\\
+\midrule
+$VR(q)$ & 0.969 & 0.901 & 0.828 & 0.807\\
+Robust $z$ & $-1.87$ & $-2.67$ & $-3.01$ & $-2.35$\\
+p-value & 6.2\% & 0.8\% & 0.3\% & 1.9\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{concl}
+\textbf{Conclusion: largely verified.}\\ No autocorrelation survives lag by lag once clustering is accounted for (Steps 1 and 2), but small negative autocorrelations add up into a weak mean reversion over one to four weeks (Step 3).
+
+\medskip
+The \sox{} is one of the most traded segments of the U.S.\ market, so predictable daily patterns are arbitraged away. The weak mean reversion is the signature of \textbf{overreaction to news}: guidance, export restrictions or tariffs trigger excessive moves that are partly corrected within weeks ($-12.38\%$ on 14/04/2000, $+12.39\%$ the next session). Uncorrelated, however, does not mean independent: the size of returns is highly predictable (Fact 7).
+\end{concl}
+
+% =====================================================================
+\section{Stylized fact 7: volatility clustering}
+
+\textbf{Hypothesis.} Large returns of either sign are followed by large returns, and small by small: returns are uncorrelated (Fact 6) but not independent, because squared returns are autocorrelated, even at long lags.
+
+\textbf{Approach.} We first compare the autocorrelations of returns and of squared returns (Step 1), then test the effect formally (Step 2). Finally, we check whether a GARCH model captures it (Step 3).
+
+\step{Step 1 -- Are squared returns autocorrelated?} If returns are uncorrelated but not independent, $\hat\rho_k(r_t)$ should stay near zero while the ACF of $|r_t|$ and $r_t^2$ is large and decays slowly. Figure~\ref{fig:persist} confirms it: $\hat\rho_k(r_t)$ stays near zero, $\hat\rho_k(r_t^2)$ is 0.225 at lag 1 and still 0.118 at lag 100, more than five times the Bartlett band ($\pm0.022$): $z$-statistics (Table~\ref{tab:sqacf}) range from 9 to 20 and Ljung-Box rejects at every lag. $|r_t|$ is even more persistent (about 0.15 at lag 100). It weakens with aggregation but survives at weekly and monthly frequency. \textbf{First check: verified, with a very long memory.}
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF7_acf_persistence}
+\caption{ACF of daily returns $r_t$, absolute returns $|r_t|$ and squared returns $r_t^2$ (100 lags), with Bartlett bands.}\label{fig:persist}
+\end{figure}
+
+\begin{table}[H]
+\caption{Significance of the daily autocorrelations of squared returns (all Ljung-Box p-values $<0.01\%$).}\label{tab:sqacf}
+\centering
+\begin{tabular}{lrrrrr}
+\toprule
+\textbf{Lag $k$} & \textbf{1} & \textbf{5} & \textbf{20} & \textbf{50} & \textbf{100}\\
+\midrule
+$z$ of $\hat\rho_k(r_t^2)$ & 20.1 & 19.8 & 12.7 & 8.7 & 10.5\\
+LB $Q(k)$, $r_t^2$ & 405 & 2,276 & 5,947 & 10,280 & 15,089\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\step{Step 2 -- Does past turbulence predict today's?} Beyond correlation, clustering means that past volatility helps forecast today's. Engle's ARCH-LM test~\cite{engle1982} checks this with the regression
+\[ r_t^2 = c + a_1 r_{t-1}^2 + \dots + a_5 r_{t-5}^2 + u_t \qquad\text{(one trading week).} \]
+Under $H_0$ (no ARCH effect), $a_1=\dots=a_5=0$: past squared returns predict nothing. The statistic $LM=T\cdot R^2$ follows a $\chi^2(5)$, so $H_0$ is rejected at 5\% when $LM$ exceeds 11.07. Here $LM=1165.2$ ($p<0.01\%$; Table~\ref{tab:diag}, first column), about 100 times the threshold: the last five days explain about 15\% of today's squared return. \textbf{Second check: volatility is predictable from its own past.}
+
+\step{Step 3 -- Can we model this predictability?} We now model explicitly the idea that past variance predicts future variance. In a GJR-GARCH(1,1)~\cite{glosten1993}, today's variance $\sigma_t^2$ is built from yesterday's shock ($\alpha$, plus $\gamma$ if it was negative) and yesterday's variance ($\beta$):
+\[ \sigma_t^2=\omega+\big(\alpha+\gamma\,\mathbf{1}[\varepsilon_{t-1}<0]\big)\,\varepsilon_{t-1}^2+\beta\,\sigma_{t-1}^2 . \]
+In Table~\ref{tab:garch}, $\beta=0.934$ is far larger than $\alpha=0.032$: volatility is driven mainly by its own past, and the persistence ($\alpha+\gamma/2+\beta=0.9957$) gives a half-life of 162 trading days (about eight months) for a volatility shock. If the model captures clustering, Steps 1 and 2 redone on its standardised residuals $z_t=\varepsilon_t/\sigma_t$ should find none, and $z_t$ should be closer to normal, since volatility swings fatten the tails.
+
+\begin{table}[H]
+\caption{GJR-GARCH(1,1) with Student-$t$ errors ($\nu$), daily returns in \%.}\label{tab:garch}
+\centering
+\begin{tabular}{lrrrrrrr}
+\toprule
+ & \textbf{$\omega$} & \textbf{$\alpha$} & \textbf{$\gamma$} & \textbf{$\beta$} & \textbf{$\nu$} & \textbf{$\alpha+\gamma/2+\beta$} & \textbf{Half-life}\\
+\midrule
+Estimate & 0.026 & 0.032 & 0.060 & 0.934 & 10.78 & 0.9957 & 162 days\\
+$t$-stat & 3.79 & 6.10 & 6.01 & 144.3 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[H]
+\caption{Diagnostics before and after the GJR-GARCH filter.}\label{tab:diag}
+\centering
+\begin{tabular}{lrr}
+\toprule
+ & \textbf{Daily returns $r_t$} & \textbf{GARCH residuals $z_t$}\\
+\midrule
+Ljung-Box(20) on squares, $p$ & $<0.01\%$ & 4.61\%\\
+ARCH-LM(5), $p$ & $<0.01\%$ & 11.92\%\\
+Excess kurtosis & 3.39 & 0.83\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Clustering, captured.} On $z_t$, the autocorrelations of squares fall back inside the bands (Figure~\ref{fig:garchres}), ARCH-LM is no longer rejected ($p=11.9\%$, Table~\ref{tab:diag}) and Ljung-Box only marginally ($p=4.6\%$).
+
+\begin{figure}[H]
+\centering \includegraphics[width=\textwidth]{SF7_acf_garch_residuals}
+\caption{ACF of daily squared returns and of the squared GJR-GARCH standardised residuals $z_t^2$ (100 lags), with Bartlett bands.}\label{fig:garchres}
+\end{figure}
+
+\textbf{Fat tails, largely explained.} Excess kurtosis falls from 3.39 to 0.83 (Table~\ref{tab:diag}): most of the fat tails of Fact 4 come from mixing calm and turbulent periods, not from abnormal individual days. Finally, $\gamma>0$: falls raise volatility more than rises (Fact 8).
+
+\begin{concl}
+\textbf{Conclusion: strongly verified.}\\ Squared returns are autocorrelated at every frequency (Step 1), the ARCH-LM test confirms it (Step 2), and a GJR-GARCH model absorbs it while explaining most of the fat tails (Step 3).
+
+\medskip
+A half-life of eight months matches the slow sources of volatility in the industry: the \textbf{capex and inventory cycle} lasts several quarters, \textbf{trade conflicts} last years (2018--2019 trade war, export controls since 2022, 2025 tariffs).
+\end{concl}
+
+% =====================================================================
+\section{Stylized fact 8: leverage effect}
+
+\textbf{Hypothesis.} Volatility rises after price falls, and more after large falls.
+
+\textbf{Approach.} We test the effect of a fall on later volatility (Step 1), on expected volatility the same day (Step 2), and whether falls weigh more than rises (Step 3).
+
+\step{Step 1 -- Do past falls announce higher volatility?} If the leverage effect holds, $\mathrm{Corr}(r_{t-j},r_t^2)$ should be negative for $j>0$ (past returns) and zero for $j<0$ (Fact 6). For $j>0$, all ten are negative and significant ($-0.034$ to $-0.082$, peak at $j=2$; Figure~\ref{fig:lev}a), while $j<0$ shows no structure: a fall raises volatility for about two weeks. \textbf{First check: verified.}
+
+\begin{figure}[H]
+\centering
+\begin{subfigure}{0.49\textwidth}\centering\includegraphics[width=\linewidth]{SF8_cross_correlation}\caption{}\end{subfigure}\hfill
+\begin{subfigure}{0.49\textwidth}\centering\includegraphics[width=\linewidth]{SF8_sox_vs_vix}\caption{}\end{subfigure}
+\caption{(a) $\mathrm{Corr}(r_{t-j},r_t^2)$ with Bartlett bands; (b) \sox{} returns vs.\ VIX changes.}\label{fig:lev}
+\end{figure}
+
+\step{Step 2 -- Does a fall immediately raise expected risk?} Expected volatility should react at once; the \sox{} has no implied-volatility index, so we use the VIX: $\mathrm{Corr}(r_t,\Delta VIX_t)=-0.556$, slope $-0.405$ ($t=-13.39$, $R^2=0.31$; Figure~\ref{fig:lev}b), so a 1\% fall of the \sox{} lifts the VIX by 0.41 points the same day. \textbf{Second check: falls raise expected volatility at once.}
+
+\step{Step 3 -- Do falls weigh more than rises?} Steps 1 and 2 do not show that falls raise volatility more than rises of the same size. We test this asymmetry~\cite{engle1993} with a HAC regression of $|r_t|$ on yesterday's positive and negative returns and with the GJR-GARCH $\gamma$ (Table~\ref{tab:asym}).
+
+\begin{table}[H]
+\caption{Asymmetry tests: HAC regression $|r_t|=a+b^+r^+_{t-1}+b^-r^-_{t-1}+u_t$ (returns in \%) and GJR-GARCH $\gamma$.}\label{tab:asym}
+\centering
+\begin{tabular}{lrr}
+\toprule
+ & \textbf{Coefficient} & \textbf{$z$-stat}\\
+\midrule
+$b^+$ (positive $r_{t-1}$) & 0.174 & 7.00\\
+$b^-$ (negative $r_{t-1}$) & $-0.255$ & $-9.48$\\
+Symmetry test $b^++b^-=0$ & $-0.081$ & $-4.34$\\
+$\gamma$ of the GJR-GARCH (Table~\ref{tab:garch}) & 0.060 & 6.01\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Regression, asymmetry confirmed.} A 1\% fall raises tomorrow's absolute return by 0.25 points against 0.17 for a 1\% rise, and symmetry ($b^++b^-=0$) is rejected ($z=-4.34$).
+
+\textbf{GARCH, three times stronger.} A negative shock weighs about three times more on tomorrow's variance ($\alpha+\gamma=0.092$ vs $\alpha=0.032$; $\gamma$: $z=6.01$): a $-10\%$ day lifts next-day volatility from 2.1\% to 3.7\%, a $+10\%$ day only to 2.8\% (Figure~\ref{fig:nic}).
+
+\begin{figure}[H]
+\centering \includegraphics[width=0.6\textwidth]{SF8_news_impact_curve}
+\caption{News impact curve~\cite{engle1993} of the GJR-GARCH(1,1).}\label{fig:nic}
+\end{figure}
+
+\begin{concl}
+\textbf{Conclusion: verified.}\\ Past falls announce higher volatility (Step 1), immediately raise expected volatility (Step 2), and weigh about three times more than rises of the same size (Step 3).
+
+\medskip
+Black's financial leverage fits poorly, as chip leaders have little debt. \textbf{Operating leverage:} with mostly fixed costs, a price fall signals weaker demand and much more uncertain profits. \textbf{Volatility feedback:} the \sox{} is a high-beta growth segment valued on distant cash flows (data centres, AI), so rising market fear hits prices at once (Step 2). The peak at $j=2$ suggests that bad news (a profit warning, an export restriction) spreads along the supply chain.
+\end{concl}
+
+\clearpage
+% =====================================================================
+\part{Factor models on the monthly excess returns of the \sox}
+% =====================================================================
+
+\section{Data and models}
+
+The three Fama-French factors (CRSP value-weighted market excess return $z_{m,t}$, $SMB_t$, $HML_t$) and the one-month T-bill rate $r_{f,t}$ come from Kenneth French's website at monthly frequency, in \%. The dependent variable is the monthly excess return of the \sox, $z_{i,t}=R_{i,t}-r_{f,t}$ (in \%), where $R_{i,t}=e^{r_{i,t}}-1$ turns the log-returns of Part~I into simple returns, like the factors; from June 1994 to December 2025 ($T=379$). We estimate by OLS, with $\hat V(\hat\beta)=\hat\sigma^2(X'X)^{-1}$:
+\begin{align*}
+\text{MODEL 0:}\quad & z_{i,t}=\alpha_i+\varepsilon_{i,t}\\
+\text{MODEL 1 (market model):}\quad & z_{i,t}=\alpha_i+\beta_i z_{m,t}+\varepsilon_{i,t}\\
+\text{MODEL 2 (Fama-French 3 factors):}\quad & z_{i,t}=\alpha_i+\beta_i z_{m,t}+s_i\,SMB_t+h_i\,HML_t+\varepsilon_{i,t}
+\end{align*}
+
+The question is whether the return of the \sox{} is a reward for the risks it bears, as the CAPM and the APT predict ($\alpha_i=0$), or an abnormal return. We first check that there is a premium to explain (Step 1), then whether market risk explains it (Step 2), whether size and value refine the explanation (Step 3), and finally whether the answer holds over the whole period (Step 4).
+
+\begin{table}[H]
+\caption{OLS estimates of the three models (estimate, $t$-statistic and $p$-value; monthly excess returns in \%).}\label{tab:q2a}
+\centering
+\begin{tabular}{llrrr}
+\toprule
+ & & \textbf{MODEL 0} & \textbf{MODEL 1} & \textbf{MODEL 2}\\
+\midrule
+$\alpha$ (intercept) & estimate & 1.357 & 0.095 & 0.268\\
+ & $t$-stat & 2.694 & 0.276 & 0.860\\
+ & $p$-value & 0.007 & 0.782 & 0.390\\
+\midrule
+$\beta$ (MKT) & estimate & & 1.625 & 1.478\\
+ & $t$-stat & & 21.367 & 20.869\\
+ & $p$-value & & 0.000 & 0.000\\
+\midrule
+$s$ (SMB) & estimate & & & 0.604\\
+ & $t$-stat & & & 6.023\\
+ & $p$-value & & & 0.000\\
+\midrule
+$h$ (HML) & estimate & & & $-0.580$\\
+ & $t$-stat & & & $-6.181$\\
+ & $p$-value & & & 0.000\\
+\midrule
+\multicolumn{2}{l}{$R^2$} & 0.000 & 0.548 & 0.634\\
+\multicolumn{2}{l}{Adjusted $R^2$} & 0.000 & 0.547 & 0.631\\
+\multicolumn{2}{l}{Residual st.\ dev.\ (\%)} & 9.808 & 6.605 & 5.957\\
+\multicolumn{2}{l}{Observations $T$} & 379 & 379 & 379\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Step 1: is there a premium to explain? (MODEL 0)}
+\begin{itemize}
+\item $\hat\alpha$ is simply the average excess return of the \sox: \textbf{1.36\% a month (16.3\% a year)}, significant at 1\% ($t=2.69$).
+\item $R^2=0$ by construction: a constant explains none of the monthly variations.
+\end{itemize}
+The premium is large, but the $t$-statistic is only moderate because the \sox{} is very noisy: $t=\bar z/(\hat\sigma/\sqrt{T})$, and with a volatility of 9.8\% a month even a 16\% annual premium needs $T=(2\hat\sigma/\bar z)^2\approx209$ months (17 years) to reach $t=2$. A positive premium is what theory expects for a risky asset; the question is which risk it pays for. \textbf{First check: there is a premium, but not yet an explanation.}
+
+\section{Step 2: does market risk explain this premium? (MODEL 1)}
+\begin{itemize}
+\item \textbf{Beta:} $\hat\beta=1.62$ ($t=21.4$), and $\beta=1$ is rejected ($t=8.22$, Table~\ref{tab:q2tests}): the fitted line is much steeper than $\beta=1$ (Figure~\ref{fig:q2b}).
+\item \textbf{Fit:} adjusted $R^2=0.547$; residual volatility falls from 9.8\% to 6.6\%.
+\item \textbf{Alpha:} $0.10\%$ a month ($p=0.78$), not significantly different from zero, so the CAPM restriction $\alpha_i=0$ is not rejected.
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.6\textwidth]{Q2_market_model_fit}
+\caption{Fitted regression line of the market model (MODEL 1), monthly excess returns in \%. Dotted line: $\beta=1$, $\alpha=0$.}\label{fig:q2b}
+\end{figure}
+
+Comparing the constants of MODELS 0 and 1 is the key: the CAPM says the \sox{} should earn $\beta\,E(z_m)$, i.e.\ $1.62\times0.78=1.26\%$ a month, against an actual premium of 1.36\%. Market exposure thus accounts for about 93\% of the premium, and the remaining 0.10\% cannot be told apart from zero. This is the logic of portfolio construction theory: the 45\% of idiosyncratic variance (Table~\ref{tab:q2tests}) disappears in a diversified portfolio, so no investor needs to be paid to bear it, and only the systematic part earns a premium. \textbf{Second check: compatible with the CAPM. Yet 45\% of the variance is not market risk: is the market the only priced factor?}
+
+\section{Step 3: do size and value refine the explanation? (MODEL 2)}
+\begin{itemize}
+\item \textbf{Slopes:} $\hat s=0.60$ and $\hat h=-0.58$, both significant at 1\%; $\hat\beta$ falls to 1.48.
+\item \textbf{Fit:} adjusted $R^2$ from 0.547 to 0.631, and $s=h=0$ is rejected ($F=44.3$, Table~\ref{tab:q2tests}).
+\item \textbf{Alpha:} $0.27\%$ a month ($p=0.39$), still not significantly different from zero, as the APT predicts.
+\end{itemize}
+The loadings describe the kind of risk the \sox{} carries: a growth asset (negative HML) that moves like small firms (positive SMB) although its members are large. They also lower the return it should earn: growth stocks earned less than value stocks over the period, so the required return falls from 1.26\% to $1.48\times0.78+0.60\times0.02-0.58\times0.12=1.09\%$, and alpha rises to 0.27\% (3.2\% a year). This is not evidence of outperformance: the 95\% interval, $[-0.34;\,0.88]\%$ a month, still contains zero, and the gain in fit (8 points) is modest, though not noise ($F$-test).
+
+HAC errors lower the $t$-statistics of the slopes ($F$: 44.3 to 18.8) but change no conclusion; with log-returns the alphas would turn negative ($-0.41\%$, $-0.24\%$), a pure artefact: $\ln(1+R)$ lies below $R$ by about $\sigma^2/2=0.48\%$ a month, more than the alpha itself (Table~\ref{tab:q2tests}). \textbf{Third check: compatible with the APT, but under betas assumed constant over 31 years.}
+
+\begin{table}[H]
+\caption{Tests on the slopes, risk decomposition of MODEL 1 and robustness checks.}\label{tab:q2tests}
+\centering\small
+\begin{tabular}{@{}>{\raggedright}p{3.9cm}>{\raggedright}p{1.9cm}>{\raggedright}p{3.3cm}>{\raggedright\arraybackslash}p{5.2cm}@{}}
+\toprule
+\textbf{Test / quantity} & \textbf{Model} & \textbf{Estimate} & \textbf{Test statistic ($p$-value)}\\
+\midrule
+$H_0$: $\beta=1$ & MODEL 1 & $\hat\beta=1.625$ & $t=8.22$ \;(0.000)\\
+$H_0$: $\beta=1$ & MODEL 2 & $\hat\beta=1.478$ & $t=6.75$ \;(0.000)\\
+$H_0$: $s=h=0$ & MODEL 2 & $\hat s=0.604$, $\hat h=-0.580$ & $F(2,375)=44.27$ \;(0.000)\\
+\midrule
+Total risk $V(z_i)$ & MODEL 1 & 96.20 \%$^2$ (100\%) & \\
+Systematic risk $\hat\beta^2V(z_m)$ & MODEL 1 & 52.69 \%$^2$ (54.8\%) & \\
+Idiosyncratic risk $V(\hat\varepsilon_i)$ & MODEL 1 & 43.51 \%$^2$ (45.2\%) & \\
+\midrule
+$t$ of $\hat\alpha$, OLS / HAC & MODEL 0, 1, 2 & & 2.69 / 2.71, \;0.28 / 0.27, \;0.86 / 0.84\\
+HAC $t$ of the slopes & MODEL 1 & & $\hat\beta$: 13.89\\
+HAC $t$ of the slopes, HAC $F$ & MODEL 2 & & $\hat\beta$, $\hat s$, $\hat h$: 15.86, 4.27, $-5.15$; \;$F=18.84$ (0.000)\\
+$\hat\alpha$ with log-returns & MODEL 0, 1, 2 & 0.872, $-0.410$, $-0.244$ & $t=1.73$, $-1.21$, $-0.80$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Step 4: does the conclusion hold over time?}
+Part~I found three volatility regimes, so we re-estimate the models on rolling 60-month windows (Figure~\ref{fig:q2roll}) and within each regime (Table~\ref{tab:q2reg}).
+\begin{itemize}
+\item \textbf{Beta:} 2 to 2.5 in the windows covering the dot-com years, then an abrupt fall in 2008--2009 to about 1.3 until 2024, and 1.5 with the AI boom; significantly above 1 in 85.6\% of the windows. $s$ and $|h|$ decline as well.
+\item \textbf{Alpha:} significant in only 4.1\% of the windows (always positive) and in no regime ($|t|\le1.16$).
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\textwidth]{Q2_rolling_beta_alpha}
+\caption{Rolling 60-month estimates of MODEL 1 with 95\% confidence bands; dotted vertical lines: the three regimes of Part~I.}\label{fig:q2roll}
+\end{figure}
+
+The full-sample $\hat\beta=1.62$ is thus an average of two very different assets. In the cumulative abnormal return (Figure~\ref{fig:q2car}), the end point is $T\hat\alpha$ by construction (36\% for MODEL 1), but the path is informative. Abnormal returns cluster in the bubble (1999--2003), are given back from 2004 to 2015 and reappear since 2016: long swings rather than a steady drift, each measured against a beta that was wrong at the time (2.1, then 1.4, against 1.62). Once each regime gets its own beta, no alpha remains significant. An alpha test is only as reliable as the beta it is measured against.
+\textbf{Fourth check: the beta changes over time, but no regime shows an alpha significantly different from zero.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\textwidth]{Q2_cumulative_abnormal_return}
+\caption{Cumulative abnormal return $\sum(\hat\alpha+\hat\varepsilon_t)$ of MODELS 1 and 2 (full-sample estimates), ending at $T\hat\alpha$ by construction.}\label{fig:q2car}
+\end{figure}
+
+\begin{table}[H]
+\caption{MODELS 1 and 2 within each regime of Part~I (alpha in \% a year).}\label{tab:q2reg}
+\centering
+\begin{tabular}{llrrrrrr}
+\toprule
+\textbf{Regime} & & $T$ & $\hat\alpha$ & $t(\hat\alpha)$ & $\hat\beta$ & $\hat s$ / $\hat h$ & $\bar R^2$\\
+\midrule
+1994--2003 & M1 & 115 & 5.14 & 0.47 & 2.13 & & 0.526\\
+ & M2 & 115 & 11.25 & 1.16 & 1.75 & 0.75 / $-0.76$ & 0.649\\
+\midrule
+2004--2019 & M1 & 192 & $-2.42$ & $-0.67$ & 1.39 & & 0.647\\
+ & M2 & 192 & $-2.49$ & $-0.71$ & 1.35 & 0.40 / $-0.30$ & 0.667\\
+\midrule
+2020--2025 & M1 & 72 & 7.18 & 0.99 & 1.32 & & 0.646\\
+ & M2 & 72 & 8.22 & 1.15 & 1.29 & 0.15 / $-0.29$ & 0.661\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Conclusion}
+\begin{concl}
+\textbf{Conclusion: no abnormal return can be detected.}\\ The premium of the \sox{} (Step 1) is almost entirely the price of its market risk (Step 2); size and value refine the fit while the alpha stays not significantly different from zero (Step 3); and this holds in every regime even though beta declines (Step 4).
+
+\medskip
+The high beta has an industrial origin: chip demand follows the investment cycle of computers, smartphones and data centres, and mostly fixed costs (fabs, R\&D) amplify every change in demand (operating leverage). The growth and small-cap loadings reflect valuations based on distant cash flows and a strong sensitivity to risk appetite. Their decline, with beta falling from 2.1 to 1.3, tells the industry's history: a speculative PC and telecom bet in the 1990s, then mature leaders with diversified end-markets. Because its idiosyncratic risk (inventory gluts, export controls on China, tariffs) earns nothing (Step 2), the Sharpe ratio of the \sox{} (0.48 a year) stays below that of the market (0.60) despite a premium almost twice as large. Held alone it is far from the efficient frontier; inside a diversified portfolio, only its beta counts. The positive alphas of 2020--2025 (7 to 8\% a year) are not significant: 72 months are too few to tell an AI premium from noise.
+\end{concl}
+
+% =====================================================================
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{References}
+\bibitem{dickey1979} Dickey, D.\,A.\ and Fuller, W.\,A.\ (1979). Distribution of the estimators for autoregressive time series with a unit root. \emph{Journal of the American Statistical Association}, 74(366), 427--431.
+\bibitem{politis1994} Politis, D.\,N.\ and Romano, J.\,P.\ (1994). The stationary bootstrap. \emph{Journal of the American Statistical Association}, 89(428), 1303--1313.
+\bibitem{hill1975} Hill, B.\,M.\ (1975). A simple general approach to inference about the tail of a distribution. \emph{Annals of Statistics}, 3(5), 1163--1174.
+\bibitem{lo1988} Lo, A.\,W.\ and MacKinlay, A.\,C.\ (1988). Stock market prices do not follow random walks: evidence from a simple specification test. \emph{Review of Financial Studies}, 1(1), 41--66.
+\bibitem{engle1982} Engle, R.\,F.\ (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. \emph{Econometrica}, 50(4), 987--1007.
+\bibitem{glosten1993} Glosten, L.\,R., Jagannathan, R.\ and Runkle, D.\,E.\ (1993). On the relation between the expected value and the volatility of the nominal excess return on stocks. \emph{Journal of Finance}, 48(5), 1779--1801.
+\bibitem{engle1993} Engle, R.\,F.\ and Ng, V.\,K.\ (1993). Measuring and testing the impact of news on volatility. \emph{Journal of Finance}, 48(5), 1749--1778.
+\end{thebibliography}
+
+\end{document}
