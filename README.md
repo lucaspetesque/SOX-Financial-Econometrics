@@ -49,7 +49,7 @@ Rolling CLT and delta-method confidence bands · HAC regressions · ADF and KPSS
 ## Reproduce
 
 ```bash
-git clone https://github.com/lucaspetesque/Sox-Financial-Econometrics.git
+git clone https://github.com/lucaspetesque/SOX-Financial-Econometrics.git
 cd SOX-Financial-Econometrics
 pip install -r requirements.txt
 cd notebooks
